@@ -19,6 +19,13 @@ class ProbeTests(unittest.TestCase):
             with self.subTest(total=total, step=step), self.assertRaises(ValueError):
                 allocation_plan(total, step)
 
+    def test_invalid_plan_does_not_sample_resources(self) -> None:
+        def unexpected_sample() -> int:
+            self.fail("invalid configuration must be rejected before sampling")
+
+        with self.assertRaises(ValueError):
+            run_probe(513, 1, clock=unexpected_sample, rss_reader=unexpected_sample)
+
     def test_normalizes_linux_peak_rss(self) -> None:
         self.assertEqual(peak_rss_bytes(2, "Linux"), 2048)
         self.assertEqual(peak_rss_bytes(2, "Darwin"), 2)

@@ -6,6 +6,7 @@ only when `--run` is supplied.
 
 Pause durations must be finite and non-negative; invalid values are rejected
 before the probe allocates memory.
+The allocation plan is also validated before reading RSS or starting the clock.
 
 ```bash
 PYTHONPATH=src python3 -m memory_pressure_lab --total-mib 64 --step-mib 8

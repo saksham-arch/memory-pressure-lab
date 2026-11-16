@@ -73,6 +73,7 @@ def run_probe(
 ) -> list[Observation]:
     if not isfinite(pause_seconds) or pause_seconds < 0:
         raise ValueError("pause_seconds must be finite and non-negative")
+    plan = allocation_plan(total_mib, step_mib)
     retained: list[bytearray] = []
     observations: list[Observation] = []
     allocated = 0
@@ -80,7 +81,7 @@ def run_probe(
     previous_peak_rss = baseline_peak_rss
     started = clock()
     previous = started
-    for size in allocation_plan(total_mib, step_mib):
+    for size in plan:
         retained.append(bytearray(size))
         allocated += size
         if pause_seconds:
