@@ -39,6 +39,10 @@ behavior, page accounting, unrelated process activity, and an already-elevated
 high-water mark. It is an observation for comparing controlled runs, not an
 allocation-efficiency score. These remain high-water-mark observations; the
 summary does not estimate current live memory or prove that memory is retained.
+
+Summary input is checked against its per-step allocation and elapsed-time totals;
+inconsistent cumulative observations are rejected rather than summarized.
+
 The summary also reports the median per-step peak-RSS increase, the median among
 only steps that advanced the peak, and the number of advancing steps. The
 advancing-only median is `null` when no step records growth. Together with the

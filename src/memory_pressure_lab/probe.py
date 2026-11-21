@@ -114,14 +114,17 @@ def summarize_observations(observations: Iterable[Observation]) -> ProbeSummary:
     baseline = items[0].baseline_peak_rss_bytes
     if any(item.baseline_peak_rss_bytes != baseline for item in items):
         raise ValueError("observations must share one baseline")
-    if any(item.allocated_bytes <= 0 for item in items):
-        raise ValueError("observations must report positive cumulative allocation")
-    if any(
-        current.allocated_bytes < previous.allocated_bytes
-        or current.elapsed_ns < previous.elapsed_ns
-        for previous, current in zip(items, items[1:])
-    ):
-        raise ValueError("observations must be in cumulative order")
+    allocated = 0
+    elapsed = 0
+    for item in items:
+        if item.step_bytes <= 0 or item.step_elapsed_ns < 0:
+            raise ValueError(
+                "steps must have positive allocation and non-negative time"
+            )
+        allocated += item.step_bytes
+        elapsed += item.step_elapsed_ns
+        if item.allocated_bytes != allocated or item.elapsed_ns != elapsed:
+            raise ValueError("cumulative allocation and time must match step totals")
     advancing_step_deltas = [
         item.peak_rss_step_delta_bytes
         for item in items

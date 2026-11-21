@@ -169,6 +169,18 @@ class ProbeTests(unittest.TestCase):
                 [Observation(MIB, 1, 0, 1, 100, 120, 20, 20)]
             )
 
+    def test_rejects_cumulative_totals_inconsistent_with_steps(self) -> None:
+        valid_first = Observation(MIB, 10, MIB, 10, 100, 120, 20, 20)
+        invalid_followups = (
+            Observation(MIB, 5, 3 * MIB, 15, 100, 130, 10, 30),
+            Observation(MIB, 5, 2 * MIB, 20, 100, 130, 10, 30),
+            Observation(0, 5, MIB, 15, 100, 130, 10, 30),
+            Observation(MIB, -1, 2 * MIB, 9, 100, 130, 10, 30),
+        )
+        for observation in invalid_followups:
+            with self.subTest(observation=observation), self.assertRaises(ValueError):
+                summarize_observations([valid_first, observation])
+
 
 if __name__ == "__main__":
     unittest.main()
