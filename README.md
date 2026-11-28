@@ -28,6 +28,9 @@ growth reports only a new increase beyond the greatest peak seen by earlier
 steps. A zero step delta means the recorded high-water mark did not advance; it
 does not prove that the allocation had no memory cost.
 
+If a sampler reports a lower value later, the probe retains the highest value
+already observed so cumulative growth does not move backward.
+
 `--summary` retains every observation and adds step count, requested allocation,
 elapsed time, median and maximum step elapsed time, the largest per-step peak
 increase, and total peak-RSS growth from the shared baseline. Step timing covers

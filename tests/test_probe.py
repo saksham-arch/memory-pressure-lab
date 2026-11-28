@@ -81,6 +81,11 @@ class ProbeTests(unittest.TestCase):
             [item.peak_rss_step_delta_bytes for item in results],
             [50, 0, 30],
         )
+        self.assertEqual([item.peak_rss_bytes for item in results], [150, 150, 180])
+        self.assertEqual(
+            [item.peak_rss_delta_bytes for item in results],
+            [50, 50, 80],
+        )
 
     def test_summarizes_probe_high_water_observations(self) -> None:
         observations = [

@@ -86,7 +86,7 @@ def run_probe(
         allocated += size
         if pause_seconds:
             sleep(pause_seconds)
-        peak_rss = rss_reader()
+        peak_rss = max(previous_peak_rss, rss_reader())
         observed_at = clock()
         if observed_at < previous:
             raise ValueError("clock must be monotonic")
@@ -98,12 +98,12 @@ def run_probe(
                 observed_at - started,
                 baseline_peak_rss,
                 peak_rss,
-                max(0, peak_rss - previous_peak_rss),
-                max(0, peak_rss - baseline_peak_rss),
+                peak_rss - previous_peak_rss,
+                peak_rss - baseline_peak_rss,
             )
         )
         previous = observed_at
-        previous_peak_rss = max(previous_peak_rss, peak_rss)
+        previous_peak_rss = peak_rss
     return observations
 
 
