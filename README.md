@@ -45,6 +45,9 @@ summary does not estimate current live memory or prove that memory is retained.
 
 Summary input is checked against its per-step allocation and elapsed-time totals;
 inconsistent cumulative observations are rejected rather than summarized.
+It also checks that peak RSS never decreases and that each step and cumulative
+growth delta matches the reported high-water mark. This catches inconsistent
+externally supplied observations; it does not establish why RSS changed.
 
 The summary also reports the median per-step peak-RSS increase, the median among
 only steps that advanced the peak, and the number of advancing steps. The

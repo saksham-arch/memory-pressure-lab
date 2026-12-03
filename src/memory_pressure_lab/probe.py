@@ -112,10 +112,13 @@ def summarize_observations(observations: Iterable[Observation]) -> ProbeSummary:
     if not items:
         raise ValueError("at least one observation is required")
     baseline = items[0].baseline_peak_rss_bytes
+    if baseline < 0:
+        raise ValueError("baseline peak RSS must be non-negative")
     if any(item.baseline_peak_rss_bytes != baseline for item in items):
         raise ValueError("observations must share one baseline")
     allocated = 0
     elapsed = 0
+    previous_peak_rss = baseline
     for item in items:
         if item.step_bytes <= 0 or item.step_elapsed_ns < 0:
             raise ValueError(
@@ -125,6 +128,14 @@ def summarize_observations(observations: Iterable[Observation]) -> ProbeSummary:
         elapsed += item.step_elapsed_ns
         if item.allocated_bytes != allocated or item.elapsed_ns != elapsed:
             raise ValueError("cumulative allocation and time must match step totals")
+        if (
+            item.peak_rss_bytes < previous_peak_rss
+            or item.peak_rss_step_delta_bytes
+            != item.peak_rss_bytes - previous_peak_rss
+            or item.peak_rss_delta_bytes != item.peak_rss_bytes - baseline
+        ):
+            raise ValueError("peak RSS and growth deltas must match the high-water mark")
+        previous_peak_rss = item.peak_rss_bytes
     advancing_step_deltas = [
         item.peak_rss_step_delta_bytes
         for item in items

@@ -124,7 +124,7 @@ class ProbeTests(unittest.TestCase):
     def test_summary_counts_steps_that_advance_peak_rss(self) -> None:
         observations = [
             Observation(MIB, 10, MIB, 10, 100, 120, 20, 20),
-            Observation(MIB, 10, 2 * MIB, 20, 100, 115, 0, 20),
+            Observation(MIB, 10, 2 * MIB, 20, 100, 120, 0, 20),
             Observation(MIB, 10, 3 * MIB, 30, 100, 150, 30, 50),
         ]
 
@@ -185,6 +185,24 @@ class ProbeTests(unittest.TestCase):
         for observation in invalid_followups:
             with self.subTest(observation=observation), self.assertRaises(ValueError):
                 summarize_observations([valid_first, observation])
+
+    def test_rejects_inconsistent_peak_rss_accounting(self) -> None:
+        first = Observation(MIB, 10, MIB, 10, 100, 120, 20, 20)
+        invalid_followups = (
+            Observation(MIB, 10, 2 * MIB, 20, 100, 115, 0, 15),
+            Observation(MIB, 10, 2 * MIB, 20, 100, 130, 5, 30),
+            Observation(MIB, 10, 2 * MIB, 20, 100, 130, 10, 35),
+        )
+        for observation in invalid_followups:
+            with self.subTest(observation=observation), self.assertRaisesRegex(
+                ValueError, "peak RSS and growth deltas"
+            ):
+                summarize_observations([first, observation])
+
+        with self.assertRaisesRegex(ValueError, "baseline peak RSS"):
+            summarize_observations(
+                [Observation(MIB, 1, MIB, 1, -1, 0, 1, 1)]
+            )
 
 
 if __name__ == "__main__":
