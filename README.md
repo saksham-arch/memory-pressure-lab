@@ -11,6 +11,7 @@ The allocation plan is also validated before reading RSS or starting the clock.
 ```bash
 PYTHONPATH=src python3 -m memory_pressure_lab --total-mib 64 --step-mib 8
 PYTHONPATH=src python3 -m memory_pressure_lab --total-mib 64 --step-mib 8 --run
+PYTHONPATH=src python3 -m memory_pressure_lab --total-mib 64 --step-mib 8 --touch-pages --run
 PYTHONPATH=src python3 -m memory_pressure_lab --total-mib 64 --step-mib 8 --run --summary
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
@@ -19,6 +20,11 @@ The probe caps requested allocation at 512 MiB and reports per-step elapsed time
 (including any requested pause), cumulative elapsed time, and observed peak
 RSS. Peak RSS is a process high-water mark, not current live memory, and
 operating systems may account for resident pages differently.
+`--touch-pages` writes one byte in each allocated page before sampling RSS.
+This can make lazy page commitment more visible, but the writes are part of the
+timed workload and the high-water RSS still depends on the operating system.
+The setting is recorded in observations and summaries; compare runs only when
+their page-touch settings match. Dry-run output includes the planned setting.
 
 Each observation also reports peak-RSS growth relative to the process baseline
 captured immediately before the probe. Since peak RSS is monotonic on supported

@@ -11,6 +11,11 @@ def main() -> None:
     parser.add_argument("--step-mib", type=int, required=True)
     parser.add_argument("--pause-seconds", type=float, default=0)
     parser.add_argument(
+        "--touch-pages",
+        action="store_true",
+        help="write one byte per page in each retained allocation",
+    )
+    parser.add_argument(
         "--run",
         action="store_true",
         help="perform allocations; default is dry-run",
@@ -28,6 +33,7 @@ def main() -> None:
             args.total_mib,
             args.step_mib,
             pause_seconds=args.pause_seconds,
+            touch_pages=args.touch_pages,
         )
         rows = [asdict(item) for item in observations]
         payload = (
@@ -42,6 +48,7 @@ def main() -> None:
         payload = {
             "dry_run": True,
             "allocation_steps_bytes": allocation_plan(args.total_mib, args.step_mib),
+            "touch_pages": args.touch_pages,
         }
     print(json.dumps(payload, indent=2))
 

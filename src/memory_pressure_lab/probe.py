@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from math import isfinite
+import mmap
 import platform
 import resource
 from statistics import median
@@ -20,6 +21,7 @@ class Observation:
     peak_rss_bytes: int
     peak_rss_step_delta_bytes: int
     peak_rss_delta_bytes: int
+    touch_pages: bool = False
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class ProbeSummary:
     steps_with_peak_rss_growth: int
     median_step_elapsed_ns: float
     maximum_step_elapsed_ns: int
+    touch_pages: bool
 
 
 def allocation_plan(total_mib: int, step_mib: int) -> list[int]:
@@ -63,11 +66,17 @@ def read_peak_rss_bytes() -> int:
     return peak_rss_bytes(usage.ru_maxrss)
 
 
+def _touch_pages(block: bytearray) -> None:
+    for offset in range(0, len(block), mmap.PAGESIZE):
+        block[offset] = 1
+
+
 def run_probe(
     total_mib: int,
     step_mib: int,
     *,
     pause_seconds: float = 0,
+    touch_pages: bool = False,
     clock: Callable[[], int] = perf_counter_ns,
     rss_reader: Callable[[], int] = read_peak_rss_bytes,
 ) -> list[Observation]:
@@ -82,7 +91,10 @@ def run_probe(
     started = clock()
     previous = started
     for size in plan:
-        retained.append(bytearray(size))
+        block = bytearray(size)
+        retained.append(block)
+        if touch_pages:
+            _touch_pages(block)
         allocated += size
         if pause_seconds:
             sleep(pause_seconds)
@@ -100,6 +112,7 @@ def run_probe(
                 peak_rss,
                 peak_rss - previous_peak_rss,
                 peak_rss - baseline_peak_rss,
+                touch_pages,
             )
         )
         previous = observed_at
@@ -116,6 +129,8 @@ def summarize_observations(observations: Iterable[Observation]) -> ProbeSummary:
         raise ValueError("baseline peak RSS must be non-negative")
     if any(item.baseline_peak_rss_bytes != baseline for item in items):
         raise ValueError("observations must share one baseline")
+    if any(item.touch_pages != items[0].touch_pages for item in items):
+        raise ValueError("observations must share one page-touch setting")
     allocated = 0
     elapsed = 0
     previous_peak_rss = baseline
@@ -164,4 +179,5 @@ def summarize_observations(observations: Iterable[Observation]) -> ProbeSummary:
         steps_with_peak_rss_growth=len(advancing_step_deltas),
         median_step_elapsed_ns=median(item.step_elapsed_ns for item in items),
         maximum_step_elapsed_ns=max(item.step_elapsed_ns for item in items),
+        touch_pages=items[0].touch_pages,
     )

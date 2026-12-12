@@ -1,8 +1,10 @@
+import mmap
 import unittest
 
 from memory_pressure_lab.probe import (
     MIB,
     Observation,
+    _touch_pages,
     allocation_plan,
     peak_rss_bytes,
     run_probe,
@@ -11,6 +13,34 @@ from memory_pressure_lab.probe import (
 
 
 class ProbeTests(unittest.TestCase):
+    def test_page_touching_covers_each_allocated_page(self) -> None:
+        block = bytearray(2 * mmap.PAGESIZE + 1)
+        _touch_pages(block)
+        self.assertEqual(
+            [block[0], block[mmap.PAGESIZE], block[2 * mmap.PAGESIZE]],
+            [1, 1, 1],
+        )
+        self.assertEqual(block[1], 0)
+
+    def test_probe_records_page_touch_setting(self) -> None:
+        result = run_probe(
+            1,
+            1,
+            touch_pages=True,
+            clock=iter([0, 1]).__next__,
+            rss_reader=lambda: 100,
+        )
+        self.assertTrue(result[0].touch_pages)
+        self.assertTrue(summarize_observations(result).touch_pages)
+
+    def test_summary_rejects_mixed_page_touch_settings(self) -> None:
+        observations = [
+            Observation(MIB, 1, MIB, 1, 100, 110, 10, 10, False),
+            Observation(MIB, 1, 2 * MIB, 2, 100, 120, 10, 20, True),
+        ]
+        with self.assertRaisesRegex(ValueError, "page-touch setting"):
+            summarize_observations(observations)
+
     def test_plan_includes_partial_final_step(self) -> None:
         self.assertEqual(allocation_plan(10, 4), [4 * MIB, 4 * MIB, 2 * MIB])
 
